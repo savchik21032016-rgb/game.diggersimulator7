@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Digger 3D Realistic</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+body{margin:0;background:#070a10;color:#e6edf3;font-family:system-ui,sans-serif;overflow:hidden;display:flex;align-items:center;justify-content:center;height:100vh}
+#w{position:relative;width:92vw;height:86vh;max-width:860px;border:2px solid #2b3545;border-radius:12px;overflow:hidden;background:#0d131d;box-shadow:0 12px 32px rgba(0,0,0,.75)}
+canvas{width:100%;height:100%;display:block}
+#h{position:absolute;top:6px;left:6px;background:rgba(10,15,24,.88);padding:5px 9px;border-radius:8px;font-size:11px;border:1px solid #2b3545;z-index:10}
+#r{position:absolute;top:6px;right:6px;background:#0ea5e9;color:#fff;border:0;padding:7px 10px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;z-index:10}
+#g{position:absolute;top:42px;left:50%;transform:translateX(-50%);background:rgba(15,23,36,.94);padding:6px 12px;border-radius:8px;font-size:12px;border:1px solid #38bdf8;display:none;z-index:20;white-space:nowrap}
+.p{position:absolute;bottom:10px;left:10px;width:126px;height:126px;z-index:10}
+.b{position:absolute;width:40px;height:40px;background:rgba(30,41,59,.85);border:1px solid #64748b;border-radius:9px;color:#fff;font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.b:active{background:#0284c7;border-color:#fff}
+.a{position:absolute;bottom:10px;right:10px;display:flex;gap:8px;align-items:flex-end;z-index:10}
+.ab{width:54px;height:54px;border-radius:50%;background:rgba(30,41,59,.88);border:1px solid #64748b;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+#ac{width:68px;height:68px;background:#16a34a;border:2px solid #86efac}
+#md,#dead{position:absolute;inset:0;background:rgba(4,6,10,.88);display:none;align-items:center;justify-content:center;padding:10px;z-index:30}
+#dead{background:rgba(65,5,5,.92);flex-direction:column;text-align:center;z-index:40}
+.cd{background:#121822;border:1px solid #334155;border-radius:12px;padding:12px;width:100%;max-width:360px;font-size:12px}
+.rw{display:flex;justify-content:space-between;align-items:center;background:#1a2230;padding:7px 9px;border-radius:8px;margin-top:6px}
+.rw button,#rst{background:#2563eb;color:#fff;border:0;border-radius:6px;padding:6px 10px;font-weight:700;cursor:pointer}
+#rst{background:#dc2626;font-size:14px;padding:10px 22px;margin-top:12px;border:1px solid #fca5a5}
+.rw button:disabled{background:#293241;color:#64748b}
+</style>
+</head>
+<body>
+<div id="w">
+  <canvas id="c"></canvas>
+  <div id="h">💰 <b id="m">150</b>₽ | 🎒 <b id="l">0</b> | 🛠️ <b id="t">Руки</b> | 📍 <b id="lc">Улица</b></div>
+  <button id="r">🔄 Восстановить ББ</button>
+  <div id="g"></div>
+  <div class="p">
+    <div class="b" style="left:43px;top:0" data-k="u">▲</div>
+    <div class="b" style="left:43px;bottom:0" data-k="d">▼</div>
+    <div class="b" style="left:0;top:43px" data-k="l">◄</div>
+    <div class="b" style="right:0;top:43px" data-k="r">►</div>
+  </div>
+  <div class="a">
+    <div class="ab" id="fb">🔦<br>СВЕТ</div>
+    <div class="ab" id="rb">🏃<br>БЕГ</div>
+    <div class="ab" id="ac">ЖМИ</div>
+  </div>
+  <div id="md"><div class="cd" id="mb"></div></div>
+  <div id="dead">
+    <h3 id="dtxt" style="margin:0;color:#fca5a5;font-size:18px">💀 ВАС ПОЙМАЛИ!</h3>
+    <button id="rst">🔄 Заново</button>
+  </div>
+</div>
+
+<script>
+const C=document.getElementById('c'),X=C.getContext('2d');
+function rsz(){C.width=C.clientWidth;C.height=C.clientHeight}addEventListener('resize',rsz);rsz();
+
+// Генератор гиперреалистичных текстур (панельный дом с окнами, асфальт, решетки ВШ, гермодвери)
+function makeTex(w,h,base,noise,type){
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  const cx=cv.getContext('2d');cx.fillStyle=base;cx.fillRect(0,0,w,h);
+  for(let i=0;i<w*h*0.5;i++){
+    const v=Math.floor((Math.random()-.5)*noise);
+    cx.fillStyle=v>0?`rgba(255,255,255,${v/255})`:`rgba(0,0,0,${-v/255})`;
+    cx.fillRect(Math.random()*w,Math.random()*h,1.5,1.5);
+  }
+  if(type==='panel'){
+    // Панельная стена с окнами квартир
+    cx.strokeStyle='rgba(0,0,0,0.45)';cx.lineWidth=2;cx.strokeRect(1,1,w-2,h-2);
+    cx.fillStyle='#0f172a';cx.fillRect(14,14,w-28,h-28);
+    cx.fillStyle='rgba(253,224,71,0.18)';cx.fillRect(16,16,w/2-18,h-32);
+    cx.strokeStyle='#cbd5e1';cx.lineWidth=2;cx.strokeRect(14,14,w-28,h-28);
+    cx.beginPath();cx.moveTo(w/2,14);cx.lineTo(w/2,h-14);cx.stroke();
+  }else if(type==='door'){
+    // Подъездная железная дверь с кодовым замком
+    cx.fillStyle='#1e293b';cx.fillRect(12,6,w-24,h-6);
+    cx.strokeStyle='#64748b';cx.lineWidth=3;cx.strokeRect(12,6,w-24,h-6);
+    cx.fillStyle='#22c55e';cx.fillRect(w-20,h/2,3,4);
+  }else if(type==='vsh'){
+    cx.fillStyle='#090d16';cx.fillRect(6,6,w-12,h-12);
+    for(let y=10;y<h-10;y+=7){
+      cx.fillStyle='#475569';cx.fillRect(8,y,w-16,4);
+      cx.fillStyle='#020408';cx.fillRect(8,y+4,w-16,3);
+    }
+    cx.strokeStyle='#7c2d12';cx.lineWidth=4;cx.strokeRect(4,4,w-8,h-8);
+  }else if(type==='valve'){
+    cx.fillStyle='#eab308';cx.fillRect(0,h-12,w,12);
+    cx.fillStyle='#090d16';for(let x=-16;x<w;x+=16){cx.beginPath();cx.moveTo(x,h);cx.lineTo(x+8,h-12);cx.lineTo(x+14,h-12);cx.lineTo(x+6,h);cx.fill()}
+    cx.strokeStyle='#ef4444';cx.lineWidth=3;cx.strokeRect(2,2,w-4,h-4);
+  }
+  return cv;
+}
+const texPanel=makeTex(64,64,'#64748b',45,'panel');
+const texDoor=makeTex(64,64,'#475569',50,'door');
+const texConc=makeTex(64,64,'#334155',55,'');
+const texVSH=makeTex(64,64,'#1e293b',60,'vsh');
+const texValve=makeTex(64,64,'#7f1d1d',60,'valve');
+
+const S={m:150,l:0,cb:0,lp:0,tc:1,rn:0,zn:'s',x:0,y:95,dr:0,clk:0,sw:0,dead:0};
+const K={u:0,d:0,l:0,r:0};
+let fn=null,mt=0;
+function msg(t){const e=document.getElementById('g');e.innerHTML=t;e.style.display='block';clearTimeout(mt);mt=setTimeout(()=>e.style.display='none',2400)}
+
+// 1 Улица: 3 подъезда (квартиры) разделяют 3 ВШ одного ББ №1 + открытый ББ Баян в конце двора
+const POD=[
+  {x:-160,y:-55,n:'Подъезд №1 (Кв. 1-20)'},
+  {x:0,y:-55,n:'Подъезд №2 (Кв. 21-40)'},
+  {x:160,y:-55,n:'Подъезд №3 (Кв. 41-60)'}
+];
+
+// Бабки на лавочках у подъездов (следят за ВШ, периодически отворачиваются)
+const BABKI=[
+  {x:-145,y:-28,ph:0,spd:1.4,alert:0},
+  {x:15,y:-28,ph:2.1,spd:1.7,alert:0},
+  {x:175,y:-28,ph:4.2,spd:1.3,alert:0}
+];
+
+// 3 ВШ одного ББ №1 (расположены между подъездами) + открытый ББ Баян
+const VSH=[
+  {x:-80,y:-25,open:0,bayan:0,n:'ВШ №1 (ББ №1)'},
+  {x:80,y:-25,open:0,bayan:0,n:'ВШ №2 (ББ №1)'},
+  {x:235,y:-25,open:0,bayan:0,n:'ВШ №3 (ББ №1)'},
+  {x:-235,y:35,open:1,bayan:1,n:'ББ Баян (Открыт)'}
+];
+
+// Гермоклапаны в ФВУ
+const VALVES=[{x:35,spd:2.2,ph:0},{x:75,spd:2.8,ph:2.0},{x:115,spd:3.2,ph:4.1}];
+
+// Хабар: в ББ Баян 4 ящика на 350₽; в ББ №1 — 4 дорогих ящика
+const LOOT=[];
+function spw(){
+  LOOT.length=0;
+  [80,85,90,95].forEach((v,i)=>LOOT.push({bayan:1,x:-85+i*55,y:(i%2?22:-22),v,g:0}));
+  [220,250,280,320].forEach((v,i)=>LOOT.push({bayan:0,x:-85+i*55,y:(i%2?22:-22),v,g:0}));
+}
+spw();
+document.getElementById('r').onclick=()=>{spw();msg('🔄 Все ББ восстановлены!')};
+document.getElementById('rst').onclick=()=>location.reload();
+document.querySelectorAll('.b').forEach(e=>{
+  const k=e.dataset.k;
+  e.ontouchstart=v=>{v.preventDefault();K[k]=1};
+  e.ontouchend=v=>{v.preventDefault();K[k]=0};
+  e.onmousedown=()=>K[k]=1;e.onmouseup=()=>K[k]=0;e.onmouseleave=()=>K[k]=0;
+});
+document.getElementById('fb').onclick=()=>S.tc^=1;
+document.getElementById('rb').ontouchstart=e=>{e.preventDefault();S.rn=1};document.getElementById('rb').ontouchend=()=>S.rn=0;
+document.getElementById('rb').onmousedown=()=>S.rn=1;document.getElementById('rb').onmouseup=()=>S.rn=0;
+document.getElementById('ac').onclick=()=>{if(fn)fn()};
+
+addEventListener('keydown',e=>{
+  if(e.code==='KeyW'||e.code==='ArrowUp')K.u=1;if(e.code==='KeyS'||e.code==='ArrowDown')K.d=1;
+  if(e.code==='KeyA'||e.code==='ArrowLeft')K.l=1;if(e.code==='KeyD'||e.code==='ArrowRight')K.r=1;
+  if(e.code==='ShiftLeft')S.rn=1;if(e.code==='KeyF')S.tc^=1;if(e.code==='Space'||e.code==='KeyE'){if(fn)fn()}
+});
+addEventListener('keyup',e=>{
+  if(e.code==='KeyW'||e.code==='ArrowUp')K.u=0;if(e.code==='KeyS'||e.code==='ArrowDown')K.d=0;
+  if(e.code==='KeyA'||e.code==='ArrowLeft')K.l=0;if(e.code==='KeyD'||e.code==='ArrowRight')K.r=0;
+  if(e.code==='ShiftLeft')S.rn=0;
+});
+
+function die(txt){
+  S.dead=1;
+  document.getElementById('dtxt').textContent=txt;
+  document.getElementById('dead').style.display='flex';
+}
+
+function pop(tp){
+  const m=document.getElementById('md'),b=document.getElementById('mb');m.style.display='flex';
+  if(tp==='d'){
+    b.innerHTML=`<b>🧢 Барыга</b><div class="rw"><span>Хабар (${S.l}₽)</span><button id="s1" ${S.l?'':'disabled'}>Продать</button></div><div class="rw"><button id="cl" style="width:100%">Закрыть</button></div>`;
+    document.getElementById('s1').onclick=()=>{S.m+=S.l;S.l=0;msg('💰 Продано!');pop('d')};
+  }else{
+    b.innerHTML=`<b>🛠️ Инструменты</b>
+    <div class="rw"><span>Лом (500₽)</span><button id="i1" ${S.cb||S.m<500?'disabled':''}>${S.cb?'Есть':'Купить'}</button></div>
+    <div class="rw"><span>Мощный свет (200₽)</span><button id="i2" ${S.lp||S.m<200?'disabled':''}>${S.lp?'Есть':'Купить'}</button></div>
+    <div class="rw"><button id="cl" style="width:100%">Закрыть</button></div>`;
+    document.getElementById('i1').onclick=()=>{S.m-=500;S.cb=1;pop('s')};
+    document.getElementById('i2').onclick=()=>{S.m-=200;S.lp=1;pop('s')};
+  }
+  document.getElementById('cl').onclick=()=>m.style.display='none';
+}
+
+function boxTex(x,y,w,d,h,texSide,cTop,cEdge){
+  const rx=x-w/2,ry=y-d/2-h;
+  X.fillStyle='rgba(0,0,0,0.38)';X.fillRect(rx+4,y-d/2+3,w,d);
+  X.drawImage(texSide,rx,y-d/2,w,h);
+  X.fillStyle='rgba(0,0,0,0.22)';X.fillRect(rx,y-d/2,w,h);
+  X.fillStyle=cTop;X.fillRect(rx,ry,w,d);
+  X.strokeStyle=cEdge||'#090d16';X.lineWidth=1.2;
+  X.strokeRect(rx,ry,w,d);X.strokeRect(rx,y-d/2,w,h);
+}
+
+function drawVSH(v){
+  const rx=v.x-15,ry=v.y-12-20;
+  X.fillStyle='rgba(0,0,0,0.45)';X.fillRect(rx+3,v.y-9,30,22);
+  X.drawImage(texVSH,rx,v.y-12,30,20);
+  for(let i=0;i<4;i++){
+    const yy=v.y-10+i*4.5;
+    X.fillStyle=v.open?'#334155':'#94a3b8';X.fillRect(rx+3,yy,v.open?10:24,2);
+    X.fillStyle='#020408';X.fillRect(rx+3,yy+2,v.open?10:24,1.5);
+  }
+  X.fillStyle=v.open?'#22c55e':'#64748b';X.fillRect(rx-2,ry,34,12);
+  X.strokeStyle='#090d16';X.lineWidth=1.4;X.strokeRect(rx-2,ry,34,12);
+  X.font='bold 10px system-ui';X.fillStyle=v.open?'#4ade80':'#fbbf24';X.textAlign='center';
+  X.fillText((v.open?'🔓 ':'🔒 ')+v.n,v.x,ry-5);
+}
+
+function drawBabka(b){
+  boxTex(b.x,b.y+4,28,8,6,texConc,'#78350f','#451a03');
+  const lookRight=Math.sin(S.clk*b.spd+b.ph)>0,dir=lookRight?1:-1;
+  const g=X.createRadialGradient(b.x,b.y-8,2,b.x,b.y-8,85);
+  g.addColorStop(0,'rgba(239,68,68,0.28)');g.addColorStop(1,'rgba(239,68,68,0)');
+  X.fillStyle=g;X.beginPath();X.moveTo(b.x,b.y-8);
+  X.arc(b.x,b.y-8,85,lookRight?-0.55:Math.PI-0.55,lookRight?0.55:Math.PI+0.55);X.fill();
+  boxTex(b.x,b.y,11,9,13,texConc,'#6b21a8','#3b0764');
+  X.fillStyle='#f43f5e';X.beginPath();X.arc(b.x,b.y-17,5,0,7);X.fill();
+  X.fillStyle='#fed7aa';X.fillRect(b.x+(dir>0?1:-4),b.y-18,3,3);
+  X.font='9px sans-serif';X.fillStyle='#fda4af';X.textAlign='center';
+  X.fillText(lookRight?'👵 Смотрит ►':'👵 ◄ Смотрит',b.x,b.y-25);
+  b.lookDir=dir;
+}
+
+function drawPlayer(px,py,mv){
+  const bob=mv?Math.abs(Math.sin(S.clk*12))*2.5:0;
+  X.fillStyle='rgba(0,0,0,0.45)';X.beginPath();X.ellipse(px,py+2,9,5,0,0,7);X.fill();
+  boxTex(px,py-bob,13,10,15,texConc,'#2563eb','#1e3a8a');
+  if(S.cb){const ang=S.sw>0?Math.sin(S.sw*25)*8:0;X.fillStyle='#dc2626';X.fillRect(px+7,py-14-bob-ang,3,13)}
+  X.fillStyle='#facc15';X.beginPath();X.arc(px,py-18-bob,5.5,0,7);X.fill();
+  X.strokeStyle='#090d16';X.lineWidth=1.2;X.stroke();
+}
+
+let lastT=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);if(S.dead)return;
+  const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;S.clk+=dt;if(S.sw>0)S.sw-=dt;
+
+  const sp=(S.rn?145:90)*dt,vx=(K.r-K.l)*sp,vy=(K.d-K.u)*sp,mv=!!(vx||vy);
+  if(mv){
+    S.dr=Math.atan2(vy,vx);
+    if(S.zn==='s'){let nx=Math.max(-270,Math.min(270,S.x+vx)),ny=Math.max(-18,Math.min(125,S.y+vy));if(ny<-42)ny=-42;S.x=nx;S.y=ny}
+    else if(S.zn==='fvu')S.x=Math.max(-10,Math.min(150,S.x+vx));
+    else{S.x=Math.max(-125,Math.min(125,S.x+vx));S.y=Math.max(-52,Math.min(52,S.y+vy))}
+  }
+
+  X.fillStyle=S.zn==='s'?'#111622':'#070a10';X.fillRect(0,0,C.width,C.height);X.save();
+  const cx=S.x,cy=S.zn==='fvu'?0:S.y;X.translate(C.width/2-cx,C.height/2-cy);
+  fn=null;const ab=document.getElementById('ac');
+
+  if(S.zn==='s'){
+    X.fillStyle='#1e2430';X.fillRect(-290,-110,580,250);
+    X.fillStyle='#2a3140';X.fillRect(-285,-48,570,32);
+    for(let bx=-240;bx<=240;bx+=60)boxTex(bx,-78,60,46,56,texPanel,'#334155','#0f172a');
+    POD.forEach(p=>{boxTex(p.x,-54,28,12,26,texDoor,'#475569','#090d16');X.font='bold 10px sans-serif';X.fillStyle='#cbd5e1';X.textAlign='center';X.fillText(p.n,p.x,-86)});
+
+    boxTex(-75,85,38,26,22,texConc,'#b45309','#451a03');
+    boxTex(75,85,42,26,24,texConc,'#15803d','#052e16');
+    X.font='bold 10px sans-serif';X.fillStyle='#fbbf24';X.textAlign='center';X.fillText('🧢 БАРЫГА',-75,56);
+    X.fillStyle='#4ade80';X.fillText('🛠️ МАГАЗИН',75,54);
+
+    if(Math.hypot(S.x+75,S.y-85)<34){fn=()=>pop('d');ab.textContent='БАРЫГА'}
+    else if(Math.hypot(S.x-75,S.y-85)<34){fn=()=>pop('s');ab.textContent='МАГАЗИН'}
+
+    VSH.forEach(v=>{
+      drawVSH(v);
+      if(Math.hypot(S.x-v.x,S.y-v.y)<26){
+        if(v.open){
+          ab.textContent=v.bayan?'В БАЯН':'В ФВУ';
+          fn=()=>{S.isBayan=v.bayan;if(v.bayan){S.zn='b';S.x=-105;S.y=0;msg('🚪 Вы спустились в ББ Баян')}else{S.zn='fvu';S.x=0;S.y=0;msg('⚠️ Камера ФВУ! Остерегайтесь гермоклапанов!')}};
+        }else{
+          ab.textContent='ЛОМОМ';
+          fn=()=>{
+            if(!S.cb)return msg('Нужен Лом (500₽)! Собери хабар в ББ Баян.');
+            let spotted=0;BABKI.forEach(b=>{if(Math.abs(b.x-v.x)<105&&((b.lookDir>0&&v.x>b.x)||(b.lookDir<0&&v.x<b.x)))spotted=1});
+            if(spotted)return die('👵 Бабка у подъезда увидела взлом и вызвала охрану!');
+            v.open=1;S.sw=0.5;msg('🔓 Решетка ВШ вскрыта тихо!');
+          };
+        }
+      }
+    });
+    BABKI.forEach(b=>drawBabka(b));
+  }else if(S.zn==='fvu'){
+    X.fillStyle='#161c26';X.fillRect(-20,-28,185,56);X.strokeStyle='#334155';X.lineWidth=2;X.strokeRect(-20,-28,185,56);
+    X.font='bold 10px sans-serif';X.fillStyle='#38bdf8';X.textAlign='center';X.fillText('⬆️ УЛИЦА',-8,-32);X.fillStyle='#4ade80';X.fillText('⬇️ ББ №1',145,-32);
+    VALVES.forEach(vl=>{
+      const openRatio=Math.max(0,Math.sin(S.clk*vl.spd+vl.ph)),h=28*(1-openRatio*0.85);
+      boxTex(vl.x,0,14,52,h,texValve,openRatio>0.45?'#22c55e':'#ef4444','#090d16');
+      if(Math.abs(S.x-vl.x)<9&&openRatio<=0.45)die('💀 Вас раздавил гермоклапан в ФВУ!');
+    });
+    if(S.x<2){ab.textContent='НАВЕРХ';fn=()=>{S.zn='s';S.x=0;S.y=15}}
+    else if(S.x>132){ab.textContent='В ББ №1';fn=()=>{S.zn='b';S.x=-105;S.y=0}}
+  }else{
+    X.fillStyle='#181f2c';X.fillRect(-140,-62,280,124);X.strokeStyle='#334155';X.lineWidth=2;X.strokeRect(-140,-62,280,124);
+    boxTex(-122,0,22,22,20,texConc,'#22c55e','#14532d');
+    X.font='bold 10px sans-serif';X.fillStyle='#4ade80';X.textAlign='center';X.fillText('🚪 ВЫХОД',-122,-24);
+    if(Math.hypot(S.x+122,S.y)<26){ab.textContent='ВЫХОД';fn=()=>{if(S.isBayan){S.zn='s';S.x=-235;S.y=60}else{S.zn='fvu';S.x=135;S.y=0}}}
+    LOOT.forEach(it=>{
+      if(it.bayan===S.isBayan&&!it.g){
+        boxTex(it.x,it.y,15,13,11,texVSH,'#38bdf8','#0369a1');
+        if(Math.hypot(S.x-it.x,S.y-it.y)<24){ab.textContent='ВЗЯТЬ';fn=()=>{it.g=1;S.l+=it.v;msg('✨ +'+it.v+'₽')}}
+      }
+    });
+  }
+
+  const px=S.x,py=S.zn==='fvu'?0:S.y;
+  if(S.tc){
+    const r=S.lp?145:85,g=X.createRadialGradient(px,py,4,px,py,r);
+    g.addColorStop(0,'rgba(255,248,210,.36)');g.addColorStop(1,'rgba(255,248,210,0)');
+    X.fillStyle=g;X.beginPath();X.moveTo(px,py);X.arc(px,py,r,S.dr-.48,S.dr+.48);X.fill();
+  }
+  drawPlayer(px,py,mv);X.restore();
+
+  if(!fn)ab.textContent='ЖМИ';
+  document.getElementById('m').textContent=S.m;document.getElementById('l').textContent=S.l;
+  document.getElementById('t').textContent=S.cb?'Лом':'Руки';
+  document.getElementById('lc').textContent=S.zn==='s'?'Улица (1 ББ • 3 ВШ)':(S.zn==='fvu'?'ФВУ (Клапаны)':(S.isBayan?'ББ Баян':'ББ №1'));
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
